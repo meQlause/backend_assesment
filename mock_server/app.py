@@ -8,7 +8,7 @@ app = Flask(__name__)
 # Allow All Origin for Testing
 CORS(app)
 
-DATA_FILE = os.path.join(os.path.dirname(__file__), 'data', 'customer.json')
+DATA_FILE = os.path.join(os.path.dirname(__file__), 'data', 'customers.json')
 
 def load_data():
     if not os.path.exists(DATA_FILE):
@@ -16,14 +16,15 @@ def load_data():
     with open(DATA_FILE, 'r') as f:
         return json.load(f)
 
-customers_data = load_data()
-
 @app.route('/api/health', methods=['GET'])
 def health_check():
     return jsonify({"status": "ok"})
 
 @app.route('/api/customers', methods=['GET'])
 def get_customers():
+    # Dynamic loading on each request to reflect host file changes
+    customers_data = load_data()
+    
     page = request.args.get('page', default=1, type=int)
     limit = request.args.get('limit', default=10, type=int)
     
@@ -41,6 +42,9 @@ def get_customers():
 
 @app.route('/api/customers/<string:customer_id>', methods=['GET'])
 def get_customer_by_id(customer_id):
+    # Dynamic loading on each request
+    customers_data = load_data()
+    
     customer = next((c for c in customers_data if c.get('customer_id') == customer_id), None)
     
     if customer:

@@ -1,5 +1,5 @@
 from sqlalchemy import Column, String, Float, DateTime
-from .database import Base
+from database import Base
 
 class Customer(Base):
     __tablename__ = "customers"

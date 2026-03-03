@@ -1,33 +1,48 @@
-# Backend Assessment Project
+# Backend Developer Technical Assessment
 
-This project consists of a mock server (Flask) and a pipeline service (FastAPI) orchestrated using Docker Compose.
+A data pipeline with 3 Docker services: Flask (Mock Server), FastAPI (Pipeline), and PostgreSQL.
+
+## Project Structure
+
+```
+project-root/
+├── docker-compose.yml
+├── README.md
+├── mock-server/
+│   ├── app.py
+│   ├── data/customers.json
+│   ├── Dockerfile
+│   └── requirements.txt
+└── pipeline-service/
+    ├── main.py
+    ├── models/customer.py
+    ├── services/ingestion.py
+    ├── database.py
+    ├── Dockerfile
+    └── requirements.txt
+```
 
 ## How to Run
 
-1. Build and start all services in detached mode:
-   docker-compose up -d
+1. **Start Services**
 
-## How to Test
+   ```bash
+   docker-compose up -d --build
+   ```
 
-### 1. Test Mock Server (Flask)
+2. **Verify Mock Server**
 
-Verify that the mock server is running and serving data.
+   ```bash
+   curl http://localhost:5000/api/customers?page=1&limit=5
+   ```
 
-- **Browser/Generic**: [http://localhost:5000/api/customers?page=1&limit=5](http://localhost:5000/api/customers?page=1&limit=5)
-- **PowerShell**: `Invoke-RestMethod -Uri "http://localhost:5000/api/customers?page=1&limit=5"`
-- **cURL**: `curl -G "http://localhost:5000/api/customers" --data-urlencode "page=1" --data-urlencode "limit=5"`
+3. **Ingest Data (dlt pipeline)**
 
-### 2. Trigger Data Ingestion
+   ```bash
+   curl -X POST http://localhost:8000/api/ingest
+   ```
 
-Fetch data from the mock server and store it into PostgreSQL.
-
-- **PowerShell**: `Invoke-RestMethod -Method Post -Uri "http://localhost:8000/api/ingest"`
-- **cURL**: `curl -X POST http://localhost:8000/api/ingest`
-
-### 3. Query PostgreSQL Data (FastAPI)
-
-Verify that the data has been ingested into the database.
-
-- **Browser/Generic**: [http://localhost:8000/api/customers?page=1&limit=5](http://localhost:8000/api/customers?page=1&limit=5)
-- **PowerShell**: `Invoke-RestMethod -Uri "http://localhost:8000/api/customers?page=1&limit=5"`
-- **cURL**: `curl -G "http://localhost:8000/api/customers" --data-urlencode "page=1" --data-urlencode "limit=5"`
+4. **Query Ingested Data**
+   ```bash
+   curl "http://localhost:8000/api/customers?page=1&limit=5"
+   ```

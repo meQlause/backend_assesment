@@ -6,15 +6,8 @@ from sqlalchemy.orm import Session
 import models.customer as models
 import database
 from sqlalchemy.dialects.postgresql import insert
-from contextlib import asynccontextmanager
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # Create database tables on startup
-    models.Base.metadata.create_all(bind=database.engine)
-    yield
-
-app = FastAPI(title="Pipeline Service", lifespan=lifespan)
+app = FastAPI(title="Pipeline Service")
 
 MOCK_SERVER_URL = os.getenv("MOCK_SERVER_URL")
 

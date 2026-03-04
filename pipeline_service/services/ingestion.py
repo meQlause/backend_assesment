@@ -6,14 +6,20 @@ from sqlalchemy.orm import Session
 MOCK_SERVER_URL = os.getenv("MOCK_SERVER_URL")
 DATABASE_URL = os.getenv("DATABASE_URL")
 
+# Global counter for the current process
+_RECORDS_FETCHED = 0
+
 @dlt.resource(name="customers", write_disposition="merge", primary_key="customer_id")
 def fetch_customers():
+    global _RECORDS_FETCHED
+    _RECORDS_FETCHED = 0
     page = 1
     limit = 10
     
     with httpx.Client() as client:
         while True:
-            response = client.get(f"{MOCK_SERVER_URL}/api/customers?page={page}&limit={limit}")
+            url = f"{MOCK_SERVER_URL}/api/customers?page={page}&limit={limit}"
+            response = client.get(url)
             response.raise_for_status()
             data = response.json()
             customers = data.get("data", [])
@@ -22,8 +28,8 @@ def fetch_customers():
             if not customers:
                 break
                 
-            # use lazy evaluation to yield customers one by one
             for customer in customers:
+                _RECORDS_FETCHED += 1
                 yield customer
             
             if page * limit >= total:
@@ -36,24 +42,8 @@ def run_ingestion():
         destination="postgres",
         dataset_name="public",
     )
-    info = pipeline.run(fetch_customers(), table_name="customers", write_disposition="merge")
     
-    # Calculate total records processed using dlt's internal metrics
-    total_records = 0
+    # Run the pipeline
+    pipeline.run(fetch_customers(), table_name="customers", write_disposition="merge")
 
-    # Count rows that have been ingested with metrics
-    if hasattr(info, 'metrics') and info.metrics:
-        for metrics_list in info.metrics.values():
-            for metric in metrics_list:
-                total_records += metric.get('counts', {}).get('rows', 0)
-    
-    # Fallback: if "metrics" is not available
-    if total_records == 0:
-        trace = pipeline.last_trace
-        if trace and trace.last_extract_info:
-            # Sum up items from the last extraction
-            for metrics in trace.last_extract_info.metrics.values():
-                for m in metrics:
-                    total_records += m.get('counts', {}).get('items', 0)
-
-    return total_records
+    return _RECORDS_FETCHED

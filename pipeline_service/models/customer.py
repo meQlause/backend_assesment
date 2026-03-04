@@ -13,3 +13,7 @@ class Customer(Base):
     date_of_birth = Column(String)
     account_balance = Column(Float)
     created_at = Column(DateTime)
+
+    # dlt metadata columns (required for dlt merge and mapping)
+    _dlt_load_id = Column(String, nullable=True)
+    _dlt_id = Column(String, nullable=True, unique=True)

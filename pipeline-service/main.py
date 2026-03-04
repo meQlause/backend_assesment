@@ -1,27 +1,25 @@
 import os
-import httpx
-from datetime import datetime
 from fastapi import FastAPI, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 import models.customer as models
 import database
 from sqlalchemy.dialects.postgresql import insert
+from services.ingestion import run_ingestion
+from contextlib import asynccontextmanager
+from database import engine
 
-app = FastAPI(title="Pipeline Service")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    models.Base.metadata.create_all(bind=engine)
+    yield
+
+app = FastAPI(title="Pipeline Service", lifespan=lifespan)
 
 MOCK_SERVER_URL = os.getenv("MOCK_SERVER_URL")
 
 @app.get("/api/health")
 def health_check():
     return {"status": "ok"}
-
-async def fetch_customers_page(client: httpx.AsyncClient, page: int, limit: int = 10):
-    url = f"{MOCK_SERVER_URL}/api/customers?page={page}&limit={limit}"
-    response = await client.get(url)
-    response.raise_for_status()
-    return response.json()
-
-from services.ingestion import run_ingestion
 
 @app.post("/api/ingest")
 async def ingest_data(db: Session = Depends(database.get_db)):
@@ -48,9 +46,9 @@ def get_customers(
         "limit": limit
     }
 
-@app.get("/api/customers/{customer_id}")
-def get_customer(customer_id: str, db: Session = Depends(database.get_db)):
-    customer = db.query(models.Customer).filter(models.Customer.customer_id == customer_id).first()
+@app.get("/api/customers/{id}")
+def get_customer(id: str, db: Session = Depends(database.get_db)):
+    customer = db.query(models.Customer).filter(models.Customer.customer_id == id).first()
     if not customer:
         raise HTTPException(status_code=404, detail="404 Not Found")
     return customer

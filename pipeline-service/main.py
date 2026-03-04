@@ -1,16 +1,20 @@
 import os
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 import models.customer as models
 import database
 from sqlalchemy.dialects.postgresql import insert
-from services.ingestion import run_ingestion
-from contextlib import asynccontextmanager
+from services.ingestion import run_ingestion, initialize_schema
 from database import engine
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     models.Base.metadata.create_all(bind=engine)
+    try:
+        initialize_schema()
+    except Exception as e:
+        print(f"[startup] schema initialization failed: {e}")
     yield
 
 app = FastAPI(title="Pipeline Service", lifespan=lifespan)

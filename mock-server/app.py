@@ -22,7 +22,7 @@ def health_check():
 
 @app.route('/api/customers', methods=['GET'])
 def get_customers():
-    # Dynamic loading on each request to reflect host file changes
+    # Dynamic loading on each request we can change the data in the json file and the changes will be reflected in the response
     customers_data = load_data()
     
     page = request.args.get('page', default=1, type=int)

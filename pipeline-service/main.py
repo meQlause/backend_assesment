@@ -3,7 +3,6 @@ from fastapi import FastAPI, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 import models.customer as models
 import database
-from sqlalchemy.dialects.postgresql import insert
 from services.ingestion import run_ingestion, initialize_schema
 from database import engine
 
@@ -13,7 +12,7 @@ async def lifespan(app: FastAPI):
     try:
         initialize_schema()
     except Exception as e:
-        print(f"[startup] schema initialization failed: {e}")
+        print(f"schema initialization failed: {e}")
     yield
 
 app = FastAPI(title="Pipeline Service", lifespan=lifespan)
@@ -23,7 +22,7 @@ def health_check():
     return {"status": "ok"}
 
 @app.post("/api/ingest")
-async def ingest_data(db: Session = Depends(database.get_db)):
+async def ingest_data():
     try:
         records_processed = run_ingestion()
         return {"status": "success", "records_processed": records_processed}

@@ -1,10 +1,8 @@
 import dlt
 import httpx
-import os
 from datetime import date, datetime
 
-MOCK_SERVER_URL = os.getenv("MOCK_SERVER_URL")
-DATABASE_URL = os.getenv("DATABASE_URL")
+import config
 
 CUSTOMER_COLUMNS = [
     {"name": "customer_id",     "data_type": "text"},
@@ -18,8 +16,24 @@ CUSTOMER_COLUMNS = [
     {"name": "created_at",      "data_type": "timestamp"},
 ]
 
-# Global counter for the current process
-_RECORDS_FETCHED = 0
+
+def _parse_customer_dates(customer: dict) -> dict:
+    raw_dob = customer.get("date_of_birth")
+    if raw_dob:
+        try:
+            customer["date_of_birth"] = date.fromisoformat(raw_dob)
+        except (ValueError, TypeError):
+            customer["date_of_birth"] = None
+
+    raw_ca = customer.get("created_at")
+    if raw_ca:
+        try:
+            customer["created_at"] = datetime.fromisoformat(raw_ca)
+        except (ValueError, TypeError):
+            customer["created_at"] = None
+
+    return customer
+
 
 @dlt.resource(
     name="customers",
@@ -28,44 +42,32 @@ _RECORDS_FETCHED = 0
     columns=CUSTOMER_COLUMNS,
 )
 def fetch_customers():
-    global _RECORDS_FETCHED
-    _RECORDS_FETCHED = 0
+    records_fetched = 0
     page = 1
     limit = 10
-    
+
+    # use "with" to close connection automatically
     with httpx.Client() as client:
         while True:
-            url = f"{MOCK_SERVER_URL}/api/customers?page={page}&limit={limit}"
+            url = f"{config.MOCK_SERVER_URL}/api/customers?page={page}&limit={limit}"
             response = client.get(url)
             response.raise_for_status()
             data = response.json()
             customers = data.get("data", [])
             total = data.get("total", 0)
-            
+
             if not customers:
                 break
-                
+
             for customer in customers:
-                raw_dob = customer.get("date_of_birth")
-                if raw_dob:
-                    try:
-                        customer["date_of_birth"] = date.fromisoformat(raw_dob)
-                    except (ValueError, TypeError):
-                        customer["date_of_birth"] = None
-
-                raw_ca = customer.get("created_at")
-                if raw_ca:
-                    try:
-                        customer["created_at"] = datetime.fromisoformat(raw_ca)
-                    except (ValueError, TypeError):
-                        customer["created_at"] = None
-
-                _RECORDS_FETCHED += 1
+                _parse_customer_dates(customer)
+                records_fetched += 1
                 yield customer
-            
+
             if page * limit >= total:
                 break
             page += 1
+
 
 def _make_pipeline():
     return dlt.pipeline(
@@ -73,6 +75,7 @@ def _make_pipeline():
         destination="postgres",
         dataset_name="public",
     )
+
 
 def initialize_schema():
     pipeline = _make_pipeline()
@@ -88,7 +91,16 @@ def initialize_schema():
 
     pipeline.run(_empty(), table_name="customers", write_disposition="merge")
 
-def run_ingestion():
+
+def run_ingestion() -> int:
     pipeline = _make_pipeline()
-    pipeline.run(fetch_customers(), table_name="customers", write_disposition="merge")
-    return _RECORDS_FETCHED
+    records_fetched = 0
+
+    def _counted_fetch():
+        nonlocal records_fetched
+        for customer in fetch_customers():
+            records_fetched += 1
+            yield customer
+
+    pipeline.run(_counted_fetch(), table_name="customers", write_disposition="merge")
+    return records_fetched

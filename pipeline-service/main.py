@@ -1,4 +1,3 @@
-import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
@@ -18,8 +17,6 @@ async def lifespan(app: FastAPI):
     yield
 
 app = FastAPI(title="Pipeline Service", lifespan=lifespan)
-
-MOCK_SERVER_URL = os.getenv("MOCK_SERVER_URL")
 
 @app.get("/api/health")
 def health_check():

@@ -6,6 +6,18 @@ from datetime import date, datetime
 MOCK_SERVER_URL = os.getenv("MOCK_SERVER_URL")
 DATABASE_URL = os.getenv("DATABASE_URL")
 
+CUSTOMER_COLUMNS = [
+    {"name": "customer_id",     "data_type": "text"},
+    {"name": "first_name",      "data_type": "text"},
+    {"name": "last_name",       "data_type": "text"},
+    {"name": "email",           "data_type": "text"},
+    {"name": "phone",           "data_type": "text"},
+    {"name": "address",         "data_type": "text"},
+    {"name": "date_of_birth",   "data_type": "date"},
+    {"name": "account_balance", "data_type": "decimal"},
+    {"name": "created_at",      "data_type": "timestamp"},
+]
+
 # Global counter for the current process
 _RECORDS_FETCHED = 0
 
@@ -13,17 +25,7 @@ _RECORDS_FETCHED = 0
     name="customers",
     write_disposition="merge",
     primary_key="customer_id",
-    columns=[
-        {"name": "customer_id",     "data_type": "text"},
-        {"name": "first_name",      "data_type": "text"},
-        {"name": "last_name",       "data_type": "text"},
-        {"name": "email",           "data_type": "text"},
-        {"name": "phone",           "data_type": "text"},
-        {"name": "address",         "data_type": "text"},
-        {"name": "date_of_birth",   "data_type": "date"},
-        {"name": "account_balance", "data_type": "decimal"},
-        {"name": "created_at",      "data_type": "timestamp"},
-    ],
+    columns=CUSTOMER_COLUMNS,
 )
 def fetch_customers():
     global _RECORDS_FETCHED
@@ -79,17 +81,7 @@ def initialize_schema():
         name="customers",
         write_disposition="merge",
         primary_key="customer_id",
-        columns=[
-            {"name": "customer_id",     "data_type": "text"},
-            {"name": "first_name",      "data_type": "text"},
-            {"name": "last_name",       "data_type": "text"},
-            {"name": "email",           "data_type": "text"},
-            {"name": "phone",           "data_type": "text"},
-            {"name": "address",         "data_type": "text"},
-            {"name": "date_of_birth",   "data_type": "date"},
-            {"name": "account_balance", "data_type": "decimal"},
-            {"name": "created_at",      "data_type": "timestamp"},
-        ],
+        columns=CUSTOMER_COLUMNS,
     )
     def _empty():
         return iter([])
